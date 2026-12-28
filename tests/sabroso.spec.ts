@@ -11,21 +11,14 @@ test("renders the Sabroso event landing", async ({ page }) => {
   await expect(page.getByText("28 de agosto de 2026").first()).toBeVisible();
 });
 
-test("exposes the Entradaweb CTA with campaign attribution", async ({ page }) => {
+test("does not promote the past event or offer tickets", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByText("Todavía no hay próximos eventos publicados.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /ver evento/i })).toHaveCount(0);
   await page.goto(eventPath);
-
-  const cta = page.getByRole("link", { name: /comprar entradas/i }).first();
-  await expect(cta).toBeVisible();
-
-  const href = await cta.getAttribute("href");
-  expect(href).toBeTruthy();
-
-  const ticketUrl = new URL(href!);
-  expect(ticketUrl.hostname).toBe("www.entradaweb.com.ar");
-  expect(ticketUrl.pathname).toBe("/evento/sabroso-test/step/1");
-  expect(ticketUrl.searchParams.get("utm_source")).toBe("masalto");
-  expect(ticketUrl.searchParams.get("utm_medium")).toBe("event_page");
-  expect(ticketUrl.searchParams.get("utm_campaign")).toBe("sabroso_2026");
+  await expect(page.getByText(/La fecha programada ya pasó/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /comprar entradas|entradas en entradaweb/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ver agenda actualizada" })).toHaveAttribute("href", "/");
 });
 
 test("publishes Event structured data", async ({ page }) => {
@@ -37,14 +30,16 @@ test("publishes Event structured data", async ({ page }) => {
   expect(event["@type"]).toBe("Event");
   expect(event.startDate).toBe("2026-08-28T23:00:00-03:00");
   expect(event.location.name).toBe("Hugo Espectáculos");
-  expect(event.offers.url).toContain("entradaweb.com.ar");
-  expect(event.offers.price).toBe(15000);
-  expect(event.offers.priceCurrency).toBe("ARS");
+  expect(event.offers).toBeUndefined();
+  expect(event.eventStatus).toBeUndefined();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Archivo de la fecha anunciada/);
 });
 
 test("keeps optional analytics disabled until the visitor consents", async ({ page }) => {
-  await page.route("**/googletagmanager.com/**", (route) => route.abort());
-  await page.route("**/connect.facebook.net/**", (route) => route.abort());
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    return url.hostname === "127.0.0.1" || url.hostname === "localhost" ? route.continue() : route.abort();
+  });
   await page.goto(eventPath);
 
   await expect(page.locator("#meta-pixel")).toHaveCount(0);
