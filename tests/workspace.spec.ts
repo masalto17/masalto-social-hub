@@ -14,7 +14,8 @@ test("separates the public catalog from the internal workspace", async ({ page }
   await expect(
     page.getByRole("heading", { level: 1, name: "Próximos eventos" }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sabroso en San Juan" })).toBeVisible();
+  // Sabroso (28/08/2026) already happened, so the public catalog no longer lists it.
+  await expect(page.getByRole("heading", { name: "Sabroso en San Juan" })).toHaveCount(0);
 
   await page.getByRole("link", { name: "Panel" }).click();
   await expect(page).toHaveURL(/\/app$/);
