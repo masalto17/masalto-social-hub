@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowDown,
   CalendarDays,
@@ -9,12 +10,13 @@ import {
   Music2,
   Ticket,
 } from "lucide-react";
+import { isUpcomingEvent } from "@/lib/event-time";
 import { getSabrosoTicketUrl, sabrosoEvent } from "@/lib/sabroso-event";
 import styles from "./event.module.css";
 
 const publicUrl = `https://eventos.masalto.com.ar${sabrosoEvent.path}`;
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   title: "Sabroso en San Juan | 28 de agosto de 2026",
   description: sabrosoEvent.description,
   alternates: {
@@ -55,15 +57,25 @@ const facts = [
   },
 ];
 
+export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Metadata {
+  if (isUpcomingEvent(sabrosoEvent.startDate)) return baseMetadata;
+  const description = "Archivo de la fecha anunciada de Sabroso en San Juan, 28 de agosto de 2026. Sin venta habilitada.";
+  return { ...baseMetadata, description, openGraph: { ...baseMetadata.openGraph, description } };
+}
+
 export default function SabrosoEventPage() {
+  const upcoming = isUpcomingEvent(sabrosoEvent.startDate);
   const ticketUrl = getSabrosoTicketUrl();
+  const ticketsAvailable = upcoming && ticketUrl !== "#";
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Event",
     name: sabrosoEvent.name,
-    description: sabrosoEvent.description,
+    description: upcoming ? sabrosoEvent.description : "Archivo de la fecha anunciada; sin venta habilitada.",
     startDate: sabrosoEvent.startDate,
-    eventStatus: "https://schema.org/EventScheduled",
+    ...(upcoming ? { eventStatus: "https://schema.org/EventScheduled" } : {}),
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     image: ["https://eventos.masalto.com.ar/events/sabroso-2026/social.jpg"],
     url: publicUrl,
@@ -86,7 +98,7 @@ export default function SabrosoEventPage() {
       name: "MasAlto Producciones",
       url: "https://masalto.com.ar",
     },
-    offers: {
+    ...(ticketsAvailable ? { offers: {
       "@type": "Offer",
       url: ticketUrl,
       availability: "https://schema.org/InStock",
@@ -94,7 +106,7 @@ export default function SabrosoEventPage() {
       priceCurrency: sabrosoEvent.offer.priceCurrency,
       description: `${sabrosoEvent.offer.label}. ${sabrosoEvent.offer.description}`,
       validFrom: sabrosoEvent.offer.validFrom,
-    },
+    } } : {}),
   };
 
   return (
@@ -133,7 +145,7 @@ export default function SabrosoEventPage() {
         <div className={styles.heroContent}>
           <p className={styles.kicker}>
             <Music2 aria-hidden="true" size={18} />
-            Una noche. Todas las épocas.
+            {upcoming ? "Una noche. Todas las épocas." : "Archivo de eventos · fecha pasada"}
           </p>
           <h1>{sabrosoEvent.headline}</h1>
           <p className={styles.concept}>{sabrosoEvent.concept}</p>
@@ -142,6 +154,7 @@ export default function SabrosoEventPage() {
             <span>{sabrosoEvent.displayTime}</span>
             <span>{sabrosoEvent.venue.displayName}</span>
           </div>
+          {ticketsAvailable ? <>
           <p className={styles.promo}>
             {sabrosoEvent.offer.label}:{" "}
             <strong>
@@ -160,6 +173,7 @@ export default function SabrosoEventPage() {
             Comprar entradas
             <ExternalLink aria-hidden="true" size={17} />
           </a>
+          </> : <p className={styles.promo}>{upcoming ? "Venta no disponible en este momento." : "La fecha programada ya pasó. Consultá la agenda actualizada."}</p>}
         </div>
 
         <a className={styles.scrollCue} href="#informacion" aria-label="Ver informacion del evento">
@@ -190,17 +204,16 @@ export default function SabrosoEventPage() {
           <h2>Las canciones de siempre. Una noche para volver a sentirlas.</h2>
         </div>
         <p>
-          Sabroso llega a San Juan con sus clásicos, sus nuevas canciones y toda la energía
-          de una banda que atraviesa generaciones.
+          {upcoming ? "Sabroso llega a San Juan con sus clásicos, sus nuevas canciones y toda la energía de una banda que atraviesa generaciones." : "Información histórica de la fecha anunciada. No hay venta habilitada desde esta página."}
         </p>
       </section>
 
       <section className={styles.finalCta}>
         <div>
           <span>Viernes 28 de agosto</span>
-          <h2>Nos vemos del lado correcto de la noche.</h2>
+          <h2>{upcoming ? "Nos vemos del lado correcto de la noche." : "Consultá los próximos eventos."}</h2>
         </div>
-        <a
+        {ticketsAvailable ? <a
           className={styles.secondaryCta}
           href={ticketUrl}
           target="_blank"
@@ -210,7 +223,7 @@ export default function SabrosoEventPage() {
         >
           Entradas en Entradaweb
           <ExternalLink aria-hidden="true" size={18} />
-        </a>
+        </a> : <Link className={styles.secondaryCta} href="/">Ver agenda actualizada</Link>}
       </section>
 
       <footer className={styles.footer}>

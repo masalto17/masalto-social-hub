@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Clock3, LayoutDashboard, MapPin } from "lucide-react";
+import { upcomingEvents, formatEventDate, formatEventTime } from "@/lib/event-time";
 import { publicEvents } from "@/lib/public-events";
 import { formatStatus } from "@/lib/workspace-model";
 import styles from "./catalog.module.css";
@@ -21,7 +22,10 @@ export const metadata: Metadata = {
   },
 };
 
+export const dynamic = "force-dynamic";
+
 export default function PublicCatalogPage() {
+  const upcoming = upcomingEvents(publicEvents);
   return (
     <main className={styles.page}>
       <header className={styles.header}>
@@ -47,7 +51,8 @@ export default function PublicCatalogPage() {
       </section>
 
       <section className={styles.events} aria-label="Eventos publicados">
-        {publicEvents.map((event) => (
+        {upcoming.length === 0 && <p>Todavía no hay próximos eventos publicados.</p>}
+        {upcoming.map((event) => (
           <article className={styles.event} key={event.id}>
             <Link className={styles.poster} href={`/${event.slug}`}>
               <Image
@@ -65,20 +70,11 @@ export default function PublicCatalogPage() {
               <div className={styles.facts}>
                 <span>
                   <CalendarDays aria-hidden="true" size={18} />
-                  {new Intl.DateTimeFormat("es-AR", {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  }).format(new Date(event.startDate))}
+                  {formatEventDate(event.startDate)}
                 </span>
                 <span>
                   <Clock3 aria-hidden="true" size={18} />
-                  {new Intl.DateTimeFormat("es-AR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  }).format(new Date(event.startDate))}{" "}
+                  {formatEventTime(event.startDate)}{" "}
                   h
                 </span>
                 <span>
